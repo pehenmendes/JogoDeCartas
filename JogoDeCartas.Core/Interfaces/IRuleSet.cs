@@ -1,16 +1,20 @@
-﻿using JogoDeCartas.Core.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using JogoDeCartas.Core.Entities;
+using JogoDeCartas.Core.Models;
+using JogoDeCartas.Core.Partida;
+using JogoDeCartas.Core.Rodadas;
 
 namespace JogoDeCartas.Core.Interfaces
 {
     public interface IRuleSet
     {
-        void OrganizarRodada(Rodada rodada);
-        void ExecutarRodada(Rodada rodada, Jogador jogador);
-        Jogador DeterminarVencedor(Rodada rodada);
+        void PrepararRodada(Rodada rodada, Baralho baralho);
+
+        void ExecutarTurno(Rodada rodada, Jogador jogador, Mao mao);
+
+        Jogador? DeterminarVencedorRodada(IReadOnlyList<Jogada> jogadas);
+
+        bool FimDePartida(HistoricoPartida historico);
+
+        Jogador DeterminarVencedorFinal(HistoricoPartida historico);
     }
 }

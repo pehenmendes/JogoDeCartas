@@ -1,51 +1,61 @@
-﻿using JogoDeCartas.Core.Interfaces;
+﻿using JogoDeCartas.Core.Entities;
+using JogoDeCartas.Core.Interfaces;
 using JogoDeCartas.Core.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using JogoDeCartas.Core.Partida;
 
 namespace JogoDeCartas.Core
 {
     public abstract class Jogo
     {
-        protected List<Jogador> Jogadores = new List<Jogador>();
-        protected Baralho Baralho;
-        protected IRuleSet RuleSet;
+        protected readonly List<Jogador> Jogadores = new();
+        protected readonly Dictionary<Guid, Mao> Maos = new();
+
+        protected Baralho Baralho = null!;
+        protected readonly IRuleSet RuleSet;
+
+        protected readonly HistoricoPartida Historico = new();
 
         protected Jogo(IRuleSet ruleSet)
         {
             RuleSet = ruleSet;
         }
 
-        public void AddJogador(Jogador jogador) 
-        { 
+        public void AdicionarJogador(Jogador jogador)
+        {
             Jogadores.Add(jogador);
+            Maos[jogador.Id] = new Mao();
         }
 
-        public virtual void Start()
+        public ResultadoPartida Iniciar()
         {
+            if (!Jogadores.Any())
+                throw new InvalidOperationException("Sem jogadores");
+
             Baralho = Baralho.CriarBaralhoGenerico52Cartas();
             Baralho.Embaralhar();
 
-            var rodada = new Rodada(Jogadores, Baralho);
+            int numeroRodada = 1;
 
-            RuleSet.OrganizarRodada(rodada);
-
-            JogarRodada(rodada);
-        }
-
-        protected virtual void JogarRodada(Rodada rodada) 
-        { 
-            foreach (var jogador in rodada.Jogadores)
+            while (!RuleSet.FimDePartida(Historico))
             {
-                RuleSet.ExecutarRodada(rodada, jogador);
+                var rodada = new Rodada(Jogadores);
+
+                RuleSet.PrepararRodada(rodada, Baralho);
+
+                foreach (var jogador in Jogadores)
+                {
+                    var mao = Maos[jogador.Id];
+                    RuleSet.ExecutarTurno(rodada, jogador, mao);
+                }
+
+                var resultado = rodada.Finalizar(RuleSet.DeterminarVencedorRodada);
+
+                Historico.Adicionar(new RodadaHistorico(numeroRodada++, resultado));
             }
 
-            var vencedor = RuleSet.DeterminarVencedor(rodada);
+            var vencedor = RuleSet.DeterminarVencedorFinal(Historico);
 
-            Console.WriteLine($"Vencedor: {vencedor}");
+            return new ResultadoPartida(vencedor, Historico.Rodadas);
         }
     }
 }
